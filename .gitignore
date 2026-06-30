@@ -11,4 +11,6 @@ examples/schnider/schnider_diffeqn.gr.*
 examples/theo/theo.gr.*
 examples/warfarin/warfarin.gr.*
 src/openpmx_compile_options.h
+src/buildflags.h
 bin/openpmxtran.exe
+*.dSYM/
