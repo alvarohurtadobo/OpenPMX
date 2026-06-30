@@ -18,7 +18,7 @@
 /// This file implements at Target-Controlled-Infusion dose controller.
 
 #include <string.h>
-#include <values.h>
+#include <float.h>
 #include <assert.h>
  
 #include "advan/advan.h"

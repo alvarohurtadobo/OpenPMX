@@ -55,10 +55,35 @@ This library is distributed in the hope that it will be useful, but WITHOUT ANY 
 * Windows WSL:
 	1. Install compiler and linker with `sudo apt-get install build-essentials`
 	2. Install [GSL](https://www.gnu.org/software/gsl/), with `sudo apt-get install libgsl-dev`
+* macOS (Homebrew):
+	1. Install [Homebrew](https://brew.sh/) if needed
+	2. Install build dependencies:
+		```bash
+		brew install gsl gcc libomp
+		```
+	3. For TCI simulation examples (see `examples/tci`), also install R and Ghostscript:
+		```bash
+		brew install ghostscript
+		```
+		R can be installed with `brew install r` if it is not already present.
 
 ### Second, run install script:
 
 Run `./install` or `./install openmp` or `./install singlethread`
+
+On macOS, `./install` (pthread, default) is recommended. The install script detects Homebrew paths for [GSL](https://www.gnu.org/software/gsl/) automatically and embeds a runtime library search path so linked models find `libgsl` without extra environment variables.
+
+macOS-specific behaviour in `install`:
+- Skips `-march=native` on Apple Silicon (not supported reliably); uses `-mcpu=apple-m1` instead
+- Adds Homebrew `include` and `lib` paths for GSL, plus `-Wl,-rpath,...` for runtime linking
+- Ensures `PATH_MAX` is available via `-include limits.h` when compiling the library
+- For `./install openmp`, uses Homebrew [libomp](https://formulae.brew.sh/formula/libomp) (`-lomp`) instead of `-lgomp`
+- `src/advan/tci.c` uses `<float.h>` instead of Linux-only `<values.h>`
+
+To use Homebrew GCC instead of the default `gcc` (Apple Clang), pass `CC` explicitly, for example:
+```bash
+CC=gcc-16 ./install
+```
 
 After install there will be a shell script `openpmx` with the installed paths.
 

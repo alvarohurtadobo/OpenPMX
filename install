@@ -95,7 +95,7 @@ fi
 # general build flags
 CC="${CC:-gcc}"
 LIBNAME="openpmx"
-CFLAGS="-g -O2 -W -Wall -Wextra -march=native -mtune=native"
+CFLAGS="-g -O2 -W -Wall -Wextra"
 CLIBFLAGS="-Wfloat-conversion -Wformat -Werror=format-security -Wno-override-init -Wwrite-strings -Isrc"
 LFLAGS=""
 AR="ar rcs lib/lib${LIBNAME}.a"
@@ -103,28 +103,40 @@ AR="ar rcs lib/lib${LIBNAME}.a"
 # adjust flags for different platforms
 case "${PLATFORM}" in
     macos*)
-        # macOS-specific flags
-        # Remove -march=native as it's not well supported on Apple Silicon
-        # Use -fPIC for position independent code
-        CLIBFLAGS="${CLIBFLAGS} -fPIC"
-        # Detect architecture
+        # PATH_MAX and related macros are not always visible without limits.h
+        CLIBFLAGS="${CLIBFLAGS} -fPIC -include limits.h"
         ARCH=$(uname -m)
         if [ "$ARCH" = "arm64" ]; then
-            # Apple Silicon
+            # -march=native is not supported on Apple Silicon; -mcpu=apple-m1
+            # tunes for all M-series chips when using Apple Clang or Homebrew GCC
             CFLAGS="${CFLAGS} -mcpu=apple-m1"
         else
-            # Intel Mac
-            CFLAGS="${CFLAGS} -march=native"
+            CFLAGS="${CFLAGS} -march=native -mtune=native"
         fi
         LFLAGS="${LFLAGS} -flto"
+        # Homebrew GSL: headers and runtime library path for libgsl
+        if command -v brew >/dev/null 2>&1; then
+            BREW_PREFIX="$(brew --prefix)"
+            if [ -d "${BREW_PREFIX}/include/gsl" ]; then
+                CLIBFLAGS="${CLIBFLAGS} -I${BREW_PREFIX}/include"
+                CFLAGS="${CFLAGS} -I${BREW_PREFIX}/include"
+                LFLAGS="${LFLAGS} -L${BREW_PREFIX}/lib -Wl,-rpath,${BREW_PREFIX}/lib"
+            fi
+        elif command -v pkg-config >/dev/null 2>&1 && pkg-config --exists gsl; then
+            GSL_CFLAGS="$(pkg-config --cflags gsl)"
+            GSL_LIBS="$(pkg-config --libs gsl)"
+            CLIBFLAGS="${CLIBFLAGS} ${GSL_CFLAGS}"
+            CFLAGS="${CFLAGS} ${GSL_CFLAGS}"
+            LFLAGS="${LFLAGS} ${GSL_LIBS}"
+        fi
         ;;
     linux*|wsl*)
-        CFLAGS="${CFLAGS}"
+        CFLAGS="${CFLAGS} -march=native -mtune=native"
         CLIBFLAGS="${CLIBFLAGS} -fPIC"
         LFLAGS="${LFLAGS} -flto"
         ;;
     msys2*)
-        CFLAGS="${CFLAGS} -I/mingw64/include"
+        CFLAGS="${CFLAGS} -march=native -mtune=native -I/mingw64/include"
         LFLAGS="${LFLAGS} -L\"${OPENPMXPATH}/lib\" -L/mingw64/lib"
         LFLAGS="${LFLAGS} -flto"
         ;;
@@ -143,8 +155,22 @@ esac
 # handle different flags for targets
 case "${TARGET}" in
     openmp)
-        CFLAGS="${CFLAGS} -fopenmp"
-        LFLAGS="${LFLAGS} -fopenmp -lgomp"
+        if [ "${PLATFORM}" = "macos" ]; then
+            LIBOMP_PREFIX=""
+            if command -v brew >/dev/null 2>&1; then
+                LIBOMP_PREFIX="$(brew --prefix libomp 2>/dev/null || true)"
+            fi
+            if [ -n "${LIBOMP_PREFIX}" ] && [ -d "${LIBOMP_PREFIX}/lib" ]; then
+                CFLAGS="${CFLAGS} -Xpreprocessor -fopenmp -I${LIBOMP_PREFIX}/include"
+                LFLAGS="${LFLAGS} -L${LIBOMP_PREFIX}/lib -lomp -Wl,-rpath,${LIBOMP_PREFIX}/lib"
+            else
+                printf "error: macOS OpenMP requires libomp (brew install libomp)\n" >&2
+                exit 1
+            fi
+        else
+            CFLAGS="${CFLAGS} -fopenmp"
+            LFLAGS="${LFLAGS} -fopenmp -lgomp"
+        fi
         printf "#define OPENPMX_PARALLEL_OPENMP\n" >> "${OPENPMXPATH}/src/buildflags.h"
         ;;
     pthread)
