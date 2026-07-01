@@ -47,7 +47,7 @@ typedef struct {
 	FILE* stream;
 
 	char* fields;						/* copy of the fields string */
-	VECTOR(const char*) fieldnames;		/* pointer to each field */
+	VECTOR(char*) fieldnames;		/* pointer to each field */
 
 	/* values for user */
 	/* actually we dont have to calculate all of them at each table row

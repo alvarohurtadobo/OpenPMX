@@ -79,6 +79,7 @@ macOS-specific behaviour in `install`:
 - Ensures `PATH_MAX` is available via `-include limits.h` when compiling the library
 - For `./install openmp`, uses Homebrew [libomp](https://formulae.brew.sh/formula/libomp) (`-lomp`) instead of `-lgomp`
 - `src/advan/tci.c` uses `<float.h>` instead of Linux-only `<values.h>`
+- `src/_openpmx_template` uses a macOS-specific link line (GNU `-Bstatic`/`-Bdynamic` are not supported by the Apple linker)
 
 To use Homebrew GCC instead of the default `gcc` (Apple Clang), pass `CC` explicitly, for example:
 ```bash
@@ -89,6 +90,17 @@ After install there will be a shell script `openpmx` with the installed paths.
 
 # Examples
 Some examples are available.
+
+Run an example from its directory using the `openpmx` launcher created by `./install` (paths are relative to the repo root):
+
+```bash
+cd examples/theo
+../../openpmx theo.gr
+```
+
+The control file `theo.gr` reads the dataset `THEO` from the same directory. Output files (for example `theo.gr.out`, `theo.gr.phi`) are written alongside the control file.
+
+Other examples follow the same pattern: `cd` into the example directory, then `../../openpmx <model>.gr`.
 
 ### Propofol
 In the directory `examples/schnider` are the Schnider PK data reported in Schnider TW, Minto CF, Gambus PL,

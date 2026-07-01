@@ -1548,7 +1548,7 @@ static int cmp_str(const void *a, const void *b)
 	return strcmp(sa, sb);
 }
 
-typedef VECTOR(const char*) CONSTVECPTR;
+typedef VECTOR(char*) CONSTVECPTR;
 
 static void check_names(const RESULT* const result, const DATAINFO* const datainfo, ERRCTX* errctx)
 {

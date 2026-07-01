@@ -48,9 +48,15 @@ fi
 (${CC} ${CFLAGS} -fdebug-prefix-map=$(pwd)=. -I"${OPENPMXPATH}/include" -c "${FILE}" -o "${OBJFILE}") 2>&1
 
 # we have object files, so link now
-(${CC} "${OBJFILE}" -o "${EXECFILE}" -L"${OPENPMXPATH}/lib" ${LFLAGS} \
-	-Wl,-Bstatic -lopenpmx \
-	-Wl,-Bdynamic -lgsl -lgslcblas -lm) 2>&1
+if [[ "$PLATFORM" == "macos" ]]; then
+	# macOS ld does not support GNU -Bstatic/-Bdynamic; libopenpmx.a is linked as a static archive
+	(${CC} "${OBJFILE}" -o "${EXECFILE}" -L"${OPENPMXPATH}/lib" ${LFLAGS} \
+		-lopenpmx -lgsl -lgslcblas -lm) 2>&1
+else
+	(${CC} "${OBJFILE}" -o "${EXECFILE}" -L"${OPENPMXPATH}/lib" ${LFLAGS} \
+		-Wl,-Bstatic -lopenpmx \
+		-Wl,-Bdynamic -lgsl -lgslcblas -lm) 2>&1
+fi
 
 # execute and clear exit message
 if "./${EXECFILE}" 2>&1; then
